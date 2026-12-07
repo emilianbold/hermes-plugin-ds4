@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
   "engine": {
-    "commit": "b3f50180ec2c7324892be1f50bc83555ccb8d5e7",
+    "commit": "9004a48bf9a0a1ef18ebb60b0ac5bd709d89341e",
     "darwin-arm64": {
-      "url": "https://github.com/emilianbold/hermes-plugin-ds4/releases/download/engine-b3f50180ec2c/ds4-engine-b3f50180ec2c-darwin-arm64.tar.gz",
-      "sha256": "78a6c7538bccf3f63cec28fc216b6f410e2fd1d8015411bf062c4d53228d3633",
-      "size_bytes": 1666710
+      "url": "https://github.com/emilianbold/hermes-plugin-ds4/releases/download/engine-9004a48bf9a0/ds4-engine-9004a48bf9a0-darwin-arm64.tar.gz",
+      "sha256": "3ac0b78adab5f99df040f2bb7fd2bb9c776d9d158cc74add240243051d6b86c0",
+      "size_bytes": 1679525
     }
   },
   "_comment": [

@@ -43,7 +43,7 @@ from typing import Callable
 
 from . import server
 
-ENGINE_COMMIT = "b3f50180ec2c7324892be1f50bc83555ccb8d5e7"
+ENGINE_COMMIT = "9004a48bf9a0a1ef18ebb60b0ac5bd709d89341e"
 CATALOG_PATH = Path(__file__).with_name("catalog.json")
 
 DEFAULT_CTX = 100_000          # ds4's own suggestion for coding agents
@@ -334,7 +334,7 @@ def _mode(entry: dict) -> dict:
     ``variants``: the first whose ``selector`` matches this Mac replaces those fields (as a whole, nothing
     is merged). Qwen4 has two, both measured against ds4's own memory plan: a streaming recipe below 36 GB
     (13.25 GiB, its experts read from the SSD), and from 128 GB the lookup table kept in memory
-    (``--ngrams-in-ram``: about 20% faster prompt processing, same decoding; ds4's plan does not count the
+    (``--ngrams-in-ram``: about 15% faster prompt processing, same decoding; ds4's plan does not count the
     table, so that variant states the larger figure itself).
     """
     chosen = next((v for v in entry.get("variants", []) if _selects(v["selector"])), {})

@@ -167,7 +167,7 @@ reuses.
   streaming its experts from the SSD (13 GiB, slower; its speed on a Mac with
   that little memory is not measured). Its 38 GiB lookup table is read from the
   SSD, and kept in memory on Macs with 128 GB or more
-  (`--ngrams-in-ram`: about 20% faster prompt processing, same decoding speed,
+  (`--ngrams-in-ram`: about 15% faster prompt processing, same decoding speed,
   measured on one M5 Max). A `.gguf` you add
   yourself is never blocked, and is recognised by its size.
 - "Fits this Mac" compares ds4's own memory plan with this Mac's memory, not the
