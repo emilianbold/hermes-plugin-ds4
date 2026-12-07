@@ -349,7 +349,7 @@ function ModelRow({ model, job, runtimeInstalled, loaded, ramBytes, busy, anyAct
     : model.streaming
       ? jsx(Tip, { label: `Works, but slower: it reads its experts from your SSD as needed, so it needs a fast local SSD. Uses about ${gb(model.resident_bytes)} of memory at a ${context} context.`,
         children: jsxs(Pill, { tone: 'warn', children: [ico('Cpu', 'mr-1 size-3'), copy.pillStreams] }) })
-      : jsx(Tip, { label: `Runs entirely in memory: about ${gb(model.resident_bytes)} at a ${context} context.`,
+      : jsx(Tip, { label: `Runs entirely in memory: about ${gb(model.resident_bytes)} at a ${context} context.${model.ngrams_in_ram ? ' Its lookup table is kept in memory too, for faster prompt processing.' : ''}`,
         children: jsxs(Pill, { tone: 'success', children: [ico('Cpu', 'mr-1 size-3'), copy.pillFitsGpu] }) })
 
   // Every download shows its license first: plain MIT in green, anything custom in amber with the terms on hover.

@@ -94,6 +94,28 @@
       "recommended_ram_gib": [64, 96],
       "license": {"name": "Qwen Community License 1.0", "custom": true},
       "launch": {"ctx": 65536, "args": ["--prefill-chunk", "1024"]}
+    },
+    {
+      "id": "qwen4-35b-q4k",
+      "name": "Qwen4 35B-A3B (Q4)",
+      "description": "A small, quick model (3B active parameters). Its 38 GiB lookup table is read from your SSD as needed, and kept in memory on Macs with 128 GB or more.",
+      "origin": "Qwen4-35B-A3B by Qwen (Apache-2.0), quantised by antirez for ds4",
+      "repo": "antirez/qwen4-35b-a3b-gguf",
+      "revision": "d649f5753495c960d7407b17e041e50f51779aef",
+      "file": "Qwen4-35B-A3B-Q4_K-Routed-BF16.gguf",
+      "size_bytes": 65350746112,
+      "sha256": "53075caab1fd45822600dddcfe3ffcf9ba4de7b10ebcafacf9b69a1e47bb64b3",
+      "resident_gib": 26.55,
+      "measured": true,
+      "recommended_ram_gib": [24, 64],
+      "license": {"name": "Apache-2.0"},
+      "launch": {"ctx": 100000, "args": ["--prefill-chunk", "1024"]},
+      "variants": [
+        {"selector": {"ram_gib": {"gte": 128}}, "resident_gib": 64.7,
+         "launch": {"ctx": 100000, "args": ["--prefill-chunk", "1024", "--ngrams-in-ram"]}},
+        {"selector": {"ram_gib": {"lt": 36}}, "resident_gib": 13.25, "streaming": true,
+         "launch": {"ctx": 100000, "args": ["--prefill-chunk", "1024", "--ssd-streaming", "--ssd-streaming-cache-experts", "4GB"]}}
+      ]
     }
   ]
 }

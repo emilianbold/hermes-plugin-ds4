@@ -309,12 +309,49 @@ def fits(resident_bytes: int) -> bool:
     return resident_bytes + OS_RESERVE_BYTES <= ram_bytes()
 
 
+def _selects(selector: dict) -> bool:
+    """Whether a catalog selector matches this Mac. A selector names facts about the machine and compares
+    them with ``gte`` / ``lt``: ``{"ram_gib": {"gte": 128}}``. Every comparison must hold. A fact or
+    operator this version does not know matches nothing, so a newer catalog never picks a recipe blindly."""
+    facts = {"ram_gib": ram_bytes() / 2**30}
+    for fact, tests in selector.items():
+        if fact not in facts:
+            return False
+        for operator, bound in tests.items():
+            if operator == "gte" and not facts[fact] >= bound:
+                return False
+            if operator == "lt" and not facts[fact] < bound:
+                return False
+            if operator not in ("gte", "lt"):
+                return False
+    return True
+
+
+def _mode(entry: dict) -> dict:
+    """How a catalog model runs on this Mac: ``{"resident_bytes", "ctx", "args", "streaming", "ngrams_in_ram"}``.
+
+    The entry's own ``resident_gib``, ``launch`` and ``streaming`` are the default. An entry may also list
+    ``variants``: the first whose ``selector`` matches this Mac replaces those fields (as a whole, nothing
+    is merged). Qwen4 has two, both measured against ds4's own memory plan: a streaming recipe below 36 GB
+    (13.25 GiB, its experts read from the SSD), and from 128 GB the lookup table kept in memory
+    (``--ngrams-in-ram``: about 20% faster prompt processing, same decoding; ds4's plan does not count the
+    table, so that variant states the larger figure itself).
+    """
+    chosen = next((v for v in entry.get("variants", []) if _selects(v["selector"])), {})
+    launch = chosen.get("launch") or entry["launch"]
+    gib = chosen.get("resident_gib", entry.get("resident_gib"))
+    args = list(launch.get("args", []))
+    return {"resident_bytes": int(gib * 2**30) if gib else None, "ctx": int(launch["ctx"]), "args": args,
+            "streaming": bool(chosen.get("streaming", entry.get("streaming"))), "ngrams_in_ram": "--ngrams-in-ram" in args}
+
+
 def launch_recipe(model_id: str | None) -> dict:
-    """``{"ctx", "args"}`` ds4-server is started with for *model_id*: the catalog's measured recipe,
-    else the context from preferences and no extra flags for a file the user added."""
+    """``{"ctx", "args"}`` ds4-server is started with for *model_id*: the catalog's measured recipe
+    for this Mac, else the context from preferences and no extra flags for a file the user added."""
     entry = _catalog_entry(model_id) if model_id else None
     if entry and entry.get("launch"):
-        return {"ctx": int(entry["launch"]["ctx"]), "args": list(entry["launch"].get("args", []))}
+        mode = _mode(entry)
+        return {"ctx": mode["ctx"], "args": mode["args"]}
     return {"ctx": preferences()["ctx"], "args": []}
 
 
@@ -828,7 +865,8 @@ def status() -> dict:
         path = model_path(model_id)
         partial = path.with_suffix(".gguf.part")
         size = path.stat().st_size if model_id in have else entry.get("size_bytes", 0)
-        resident = int(entry["resident_gib"] * 2**30) if entry.get("resident_gib") else None
+        mode = _mode(entry) if entry.get("launch") else {"resident_bytes": None, "streaming": False, "ngrams_in_ram": False}
+        resident = mode["resident_bytes"]
         models.append({
             "id": model_id, "name": entry.get("name", model_id),
             "description": entry.get("description", ""),
@@ -837,7 +875,7 @@ def status() -> dict:
             "size_bytes": size,
             # A file the user added has no memory plan to judge: it is never blocked.
             "fit_known": resident is not None, "fits": True if resident is None else fits(resident),
-            "resident_bytes": resident, "streaming": bool(entry.get("streaming")),
+            "resident_bytes": resident, "streaming": mode["streaming"], "ngrams_in_ram": mode["ngrams_in_ram"],
             "launch_ctx": launch_recipe(model_id)["ctx"] if entry else None,
             "state": ("linked" if path.is_symlink() else "downloaded") if model_id in have else "available",
             # Where a linked file really lives: the library only points at it.

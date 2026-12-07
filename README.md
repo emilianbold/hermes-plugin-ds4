@@ -105,6 +105,7 @@ ask, and each part stays under its own licence.
 | DeepSeek V4.1 Flash (Q2) | Hugging Face, [antirez/deepseek-v4.1-flash-gguf](https://huggingface.co/antirez/deepseek-v4.1-flash-gguf) | MIT (model card) | As above. |
 | GLM 5.3 Flash (Q2) | Hugging Face, [antirez/glm-5.3-flash-gguf](https://huggingface.co/antirez/glm-5.3-flash-gguf) | MIT (the original model, [zai-org/GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash); the quantised repository has no card of its own) | Z.ai's model, quantised by antirez. As above. |
 | Qwen3.8 Flash Next (Q2) | Hugging Face, [antirez/qwen3.8-flash-next-gguf](https://huggingface.co/antirez/qwen3.8-flash-next-gguf) | **Qwen Community License 1.0, not MIT** (model card and the repository's `LICENSE`) | Qwen's model, quantised by antirez. As above. The licence is MIT-like with two conditions: products with over 100 million monthly users or US$20 million monthly revenue must display the model name, and a business that offers model access as a service or an AI coding or office assistant needs a separate licence from Qwen (your own use is not affected). Read it before commercial use. |
+| Qwen4 35B-A3B (Q4) | Hugging Face, [antirez/qwen4-35b-a3b-gguf](https://huggingface.co/antirez/qwen4-35b-a3b-gguf) | Apache-2.0 (the original model, [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B)) | Qwen's model, quantised by antirez. As above. |
 
 The licences are what the model cards state. The settings page tags every model
 with its licence before you download it: MIT in green, and "Custom license" in amber
@@ -154,13 +155,20 @@ reuses.
 
 - The managed runtime is macOS on Apple Silicon only.
 - The list is ds4's own, short, and the suggestion follows ds4's hardware
-  guide: Qwen3.8 Flash Next Q2 for 64 to 95 GB Macs, DeepSeek V4 Flash Q2 for
+  guide, plus Qwen4 for smaller Macs: Qwen4 35B-A3B for 24 to 63 GB,
+  Qwen3.8 Flash Next Q2 for 64 to 95 GB Macs, DeepSeek V4 Flash Q2 for
   96 to 255 GB, V4 Flash Q4 from 256 GB. V4.1 Flash Q2 (streams its experts
   from the SSD) and GLM 5.3 Flash Q2 (about 94 GiB planned, so a 128 GB Mac)
-  are offered but never suggested. V4 Flash Q2, V4.1 and GLM were measured on a
+  are offered but never suggested. V4 Flash Q2, V4.1, GLM and Qwen4 were measured on a
   128 GB Mac; V4 Flash Q4 and Qwen3.8 were not, and rely on ds4's own guidance
   and on your feedback. The Qwen entry starts with a 64K context, the least
-  Hermes accepts, because it is meant for 64 GB Macs. A `.gguf` you add
+  Hermes accepts, because it is meant for 64 GB Macs. Qwen4 plans 26.5 GiB, so
+  it runs in memory from 36 GB; on a 24 or 32 GB Mac the plugin starts it
+  streaming its experts from the SSD (13 GiB, slower; its speed on a Mac with
+  that little memory is not measured). Its 38 GiB lookup table is read from the
+  SSD, and kept in memory on Macs with 128 GB or more
+  (`--ngrams-in-ram`: about 20% faster prompt processing, same decoding speed,
+  measured on one M5 Max). A `.gguf` you add
   yourself is never blocked, and is recognised by its size.
 - "Fits this Mac" compares ds4's own memory plan with this Mac's memory, not the
   file size: V4.1 Q2 is a 341 GiB file that plans about 93 GiB.
