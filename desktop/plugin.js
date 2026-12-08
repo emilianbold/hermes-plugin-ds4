@@ -31,8 +31,11 @@ const copy = {
   upToDateTitle: 'Engine up to date',
   upToDateDetail: (tag, backend) => `Running ds4 ${tag} (${backend}).`,
   updateTitle: 'Engine update available',
-  updateDetail: (from, to) => `Running ds4 ${from}; ${to} is available. A model that needs it updates the engine when you use it.`,
+  updateDetail: (from, to) => `Running ds4 ${from}; ${to} is available. Some models need the newer engine.`,
   updateAction: 'Update',
+  updateEngineAction: 'Update engine',
+  pillNeedsEngine: 'Needs engine update',
+  needsEngineTip: 'This model needs a newer ds4 engine than the one installed. Update the engine, then use it.',
   hardwareTitle: 'This machine',
   ram: label => `${label} RAM`,
   unifiedMemory: 'Unified memory',
@@ -307,12 +310,18 @@ function ModelRow({ model, job, runtimeInstalled, loaded, ramBytes, busy, anyAct
     ? (sideloaded
       ? jsxs(Pill, { tone: 'primary', children: [ico('CheckCircle2', 'mr-1 size-3'), copy.activePill] })
       : jsx(Tip, { label: copy.activeDetail, children: jsxs(Pill, { tone: 'primary', children: [ico('Check', 'mr-1 size-3'), copy.activePill] }) }))
-    : jsxs(Button, {
-      size: 'sm', className: activating ? '[&_svg]:animate-spin' : undefined,
-      disabled: busy || anyActivation || !runtimeInstalled, onClick: () => run('/use', { model_id: model.id }),
-      'aria-label': `Use ${model.name}`,
-      children: [ico(activating ? 'Loader2' : 'Check'), activating ? copy.activating : copy.useAction]
-    })
+    : model.needs_engine_update
+      // The installed engine cannot run this model: the button that would load it updates the engine instead.
+      ? jsxs(Button, {
+        size: 'sm', variant: 'outline', disabled: busy || anyActivation, onClick: () => run('/engine/install'),
+        'aria-label': `Update engine for ${model.name}`, children: [ico('Download'), copy.updateEngineAction]
+      })
+      : jsxs(Button, {
+        size: 'sm', className: activating ? '[&_svg]:animate-spin' : undefined,
+        disabled: busy || anyActivation || !runtimeInstalled, onClick: () => run('/use', { model_id: model.id }),
+        'aria-label': `Use ${model.name}`,
+        children: [ico(activating ? 'Loader2' : 'Check'), activating ? copy.activating : copy.useAction]
+      })
   const onDiskActions = jsxs('div', { className: 'flex items-center justify-end gap-2', children: [
     residency, use,
     loaded && jsx(Tip, { label: copy.ejectTip, children: jsx(Button, { size: 'icon', variant: 'ghost', onClick: eject, 'aria-label': `Unload ${model.name}`, children: ico('Eject') }) }),
@@ -361,7 +370,12 @@ function ModelRow({ model, job, runtimeInstalled, loaded, ramBytes, busy, anyAct
       jsx(Pill, { tone: model.license.custom ? 'warn' : 'success', children: model.license.custom ? copy.customLicense : model.license.name }) })
     : null
 
-  const showPills = fitPill || licensePill || model.state === 'linked'
+  // The installed engine is older than this model needs: say so next to the fit, and the row's button updates it.
+  const engineAgePill = model.needs_engine_update
+    ? jsx(Tip, { label: copy.needsEngineTip, children: jsxs(Pill, { tone: 'warn', children: [ico('Download', 'mr-1 size-3'), copy.pillNeedsEngine] }) })
+    : null
+
+  const showPills = fitPill || engineAgePill || licensePill || model.state === 'linked'
 
   const nameLabel = model.origin
     ? jsx(Tip, { label: copy.originTip(model.origin, model.repo), children: jsx('span', { children: model.name }) })
@@ -371,7 +385,7 @@ function ModelRow({ model, job, runtimeInstalled, loaded, ramBytes, busy, anyAct
     action, below,
     description: jsxs('span', { children: [
       model.description,
-      showPills && jsxs('span', { className: 'mt-1.5 flex flex-wrap items-center gap-1.5', children: [fitPill, licensePill, jsx(LinkedPill, { model })] })
+      showPills && jsxs('span', { className: 'mt-1.5 flex flex-wrap items-center gap-1.5', children: [fitPill, engineAgePill, licensePill, jsx(LinkedPill, { model })] })
     ] }),
     title: jsxs('span', { className: 'inline-flex items-center gap-2', children: [
       nameLabel,

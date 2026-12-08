@@ -730,8 +730,11 @@ def start(model_id: str | None = None) -> dict:
     model_id = model_id or preferences()["active"]
     if not model_id:
         raise RuntimeError("Choose a model first")
-    if not engine_installed() or _engine_too_old(model_id):
-        install_engine()        # none yet, or this model needs the newer one: the pinned build, checked, a few MB
+    if not engine_installed():
+        raise RuntimeError("Install the ds4 engine first")
+    if _engine_too_old(model_id):
+        raise RuntimeError(f"{(_catalog_entry(model_id) or {}).get('name', model_id)} needs a newer ds4 engine than the "
+                           "one installed. Update the engine on the DwarfStar settings page, then try again.")
     model = model_path(model_id)
     if not model.exists():
         raise RuntimeError(f"{model_id} is not in the model library")
@@ -912,6 +915,8 @@ def status() -> dict:
             "fit_known": resident is not None, "fits": True if resident is None else fits(resident),
             "resident_bytes": resident, "streaming": mode["streaming"], "ngrams_in_ram": mode["ngrams_in_ram"],
             "launch_ctx": launch_recipe(model_id)["ctx"] if entry else None,
+            # The engine that is installed is older than this model needs: the page offers the update.
+            "needs_engine_update": bool(entry) and _engine_too_old(model_id),
             "state": ("linked" if path.is_symlink() else "downloaded") if model_id in have else "available",
             # Where a linked file really lives: the library only points at it.
             "path": str(path.resolve()) if model_id in have and path.is_symlink() else None,
