@@ -5,15 +5,15 @@ name: Build the ds4 engine
 # show was built from that commit, instead of every user compiling it. Nothing here is signed or
 # notarised by Apple; the plugin checks the archive's SHA-256 (pinned in catalog.json) before using it.
 #
-# Run it by hand: Actions -> Build the ds4 engine -> Run workflow. It builds the commit pinned by
-# ENGINE_COMMIT in runtime.py unless you give another one. Then copy the printed URL, size and SHA-256
+# Run it by hand: Actions -> Build the ds4 engine -> Run workflow. It builds the commit that
+# `engine.commit` in catalog.json names unless you give another one. Then copy the printed URL, size and SHA-256
 # into the "engine" entry of catalog.json.
 
 on:
   workflow_dispatch:
     inputs:
       ds4_commit:
-        description: "ds4 commit to build (40 hex characters). Empty: the one runtime.py pins."
+        description: "ds4 commit to build (40 hex characters). Empty: the one catalog.json names (engine.commit)."
         required: false
         default: ""
 
@@ -45,7 +45,7 @@ jobs:
         run: |
           sha="$INPUT_COMMIT"
           if [ -z "$sha" ]; then
-            sha=$(sed -n 's/^ENGINE_COMMIT = "\([0-9a-f]\{40\}\)".*/\1/p' plugin/runtime.py)
+            sha=$(python3 -c "import json; print(json.load(open('plugin/catalog.json'))['engine']['commit'])")
           fi
           case "$sha" in
             *[!0-9a-f]*|"") echo "not a commit id: '$sha'" >&2; exit 1 ;;

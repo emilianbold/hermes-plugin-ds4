@@ -23,7 +23,7 @@
     "resident_gib is ds4's own memory plan (`ds4: memory: ... planned`) at the launch context; measured is true when it was read from a real run.",
     "recommended_ram_gib is [from, up to): the machine memory class this model is the suggestion for. min_ram_gib: the least memory it is worth offering on.",
     "revision pins the Hugging Face repo commit the size and SHA-256 were read from.",
-    "license is shown on every model as a tag: green with its name when it is plain MIT, amber \"Custom license\" when custom is true. The hover only says some commercial use has terms; the README has them.",
+    "license is shown on every model as a tag: green with its name when it is plain (MIT or Apache-2.0), amber \"Custom license\" when custom is true. The hover only says some commercial use has terms; the README has them.",
     "engine is the build this plugin version installs. old_engines are earlier builds it still accepts and runs when installed (newest first); an engine folder not listed is never run, and deleting an entry retires that build. min_engine on a model: the oldest engine commit it runs on; with an older one installed the page marks the model \"Needs engine update\" and offers the update instead of Use.",
     "variants replace a model's resident_gib, launch and streaming when their selector matches this Mac: ram_gib with gte / lt, first match wins."
   ],

@@ -2,7 +2,8 @@
 
 Everything lives in the active profile's ``plugin-data/ds4/``:
 
-    engine/<commit12>/   ds4-server for the pinned commit (first 12 characters of it)
+    engine/<commit12>/   ds4-server for each engine installed: the current one (the commit catalog.json's
+                         ``engine`` names) and any earlier one its ``old_engines`` still lists
     models/<id>.gguf     downloaded models, and links to files added from disk
     kv/                  ds4-server's disk KV checkpoints
     preferences.json     {enabled, active, ctx, served}
@@ -11,10 +12,10 @@ Everything lives in the active profile's ``plugin-data/ds4/``:
 
 Importing this module, reading status and listing models start nothing and
 download nothing. ds4 publishes no binaries of its own: the engine is the
-archive that this plugin's repository builds for the pinned commit in GitHub
+archive that this plugin's repository builds for one ds4 commit in GitHub
 Actions (catalog.json lists its URL, size and SHA-256). It is downloaded and
-checked, never built on the user's Mac. The pin below is the one commit this
-plugin was tested with.
+checked, never built on the user's Mac. The engine commit is read from catalog.json
+(``engine_commit()``), so the code in memory and the files on disk always agree.
 """
 
 from __future__ import annotations
@@ -43,7 +44,6 @@ from typing import Callable
 
 from . import server
 
-ENGINE_COMMIT = "9004a48bf9a0a1ef18ebb60b0ac5bd709d89341e"
 CATALOG_PATH = Path(__file__).with_name("catalog.json")
 
 DEFAULT_CTX = 100_000          # ds4's own suggestion for coding agents
@@ -70,11 +70,19 @@ def root() -> Path:
     return Path(get_hermes_home()) / "plugin-data" / "ds4"
 
 
+def engine_commit() -> str:
+    """The ds4 commit this plugin version installs: the ``engine`` entry of catalog.json, which is the only
+    place that names it (the CI workflow reads it from there too). Read from the file each time, so the
+    code in memory and the files on disk cannot disagree about it. Empty when the catalog names none."""
+    return (json.loads(CATALOG_PATH.read_text()).get("engine") or {}).get("commit") or ""
+
+
 def _valid_engines() -> list[str]:
-    """The 12-character commits of the engines this plugin accepts, newest first: the pin, then the
+    """The 12-character commits of the engines this plugin accepts, newest first: the current one, then the
     ``old_engines`` catalog.json still lists. A folder under engine/ that is not one of these is never run."""
-    old = json.loads(CATALOG_PATH.read_text()).get("old_engines", [])
-    return [ENGINE_COMMIT[:12], *(entry["commit"][:12] for entry in old)]
+    data = json.loads(CATALOG_PATH.read_text())
+    commits = [(data.get("engine") or {}).get("commit"), *(entry["commit"] for entry in data.get("old_engines", []))]
+    return [commit[:12] for commit in commits if commit]
 
 
 def _engine_path(commit: str) -> Path:
@@ -82,11 +90,12 @@ def _engine_path(commit: str) -> Path:
 
 
 def engine_dir() -> Path:
-    """The engine that runs: the newest valid one that is installed, else where the pin installs."""
-    for commit in _valid_engines():
+    """The engine that runs: the newest valid one that is installed, else where the current one installs."""
+    valid = _valid_engines()
+    for commit in valid:
         if (_engine_path(commit) / "ds4-server").is_file():
             return _engine_path(commit)
-    return _engine_path(ENGINE_COMMIT[:12])
+    return _engine_path(engine_commit()[:12])
 
 
 def server_bin() -> Path:
@@ -179,21 +188,28 @@ def engine_installed() -> bool:
 
 
 def engine_current_installed() -> bool:
-    return (_engine_path(ENGINE_COMMIT[:12]) / "ds4-server").is_file()
+    return (_engine_path(engine_commit()[:12]) / "ds4-server").is_file()
 
 
 def engine_status() -> dict:
     """What the page shows: the engine that runs, the newest one this plugin offers, and whether the
     Update button belongs (an older engine is installed and the newest is not)."""
-    return {"installed": engine_installed(), "commit": engine_dir().name, "latest": ENGINE_COMMIT[:12],
+    return {"installed": engine_installed(), "commit": engine_dir().name, "latest": engine_commit()[:12],
             "update_available": engine_installed() and not engine_current_installed()}
 
 
-def _engine_too_old(model_id: str) -> bool:
-    """Whether the engine that would run is older than the one this model needs (catalog ``min_engine``)."""
+def _engine_state(model_id: str) -> str:
+    """Whether the engine that would run suits this model (catalog ``min_engine``): ``"ok"``; ``"update"``,
+    an older listed engine is installed and the update is the way forward; or ``"unknown"``, the model asks
+    for an engine this plugin does not list. Every accepted engine is listed, so that is a broken catalog:
+    the model must not load, and nothing is offered to fix it."""
     entry = _catalog_entry(model_id)
     need, valid = (entry or {}).get("min_engine"), _valid_engines()
-    return bool(need) and need in valid and engine_installed() and valid.index(engine_dir().name) > valid.index(need)
+    if not need:
+        return "ok"
+    if need not in valid:
+        return "unknown"
+    return "update" if engine_installed() and valid.index(engine_dir().name) > valid.index(need) else "ok"
 
 
 # What ds4-server is started with. It is third-party code, and Hermes' own environment holds every
@@ -224,13 +240,10 @@ ENGINE_ARCHIVE_MAX_BYTES = 200 * 2**20     # the real archive is a few MB; this 
 
 
 def _engine_asset() -> dict | None:
-    """The engine archive catalog.json lists for the pinned commit and this Mac, if any. An entry
-    for another commit is ignored: the archive must be the build of exactly what ENGINE_COMMIT pins."""
-    data = json.loads(CATALOG_PATH.read_text()).get("engine") or {}
-    asset = data.get("darwin-arm64") or {}
-    if data.get("commit") != ENGINE_COMMIT or not asset.get("url"):
-        return None
-    return asset
+    """The engine archive catalog.json lists for this Mac, if any. The commit and its archive are one
+    entry, so the archive is the build of exactly the commit the plugin installs."""
+    asset = (json.loads(CATALOG_PATH.read_text()).get("engine") or {}).get("darwin-arm64") or {}
+    return asset if asset.get("url") else None
 
 
 def _unpack_engine(archive: Path, staging: Path) -> None:
@@ -305,7 +318,7 @@ def install_engine(progress: Callable[[str], None] | None = None) -> None:
     with _exclusive("engine"):
         if engine_current_installed():
             return
-        target = _engine_path(ENGINE_COMMIT[:12])
+        target = _engine_path(engine_commit()[:12])
         target.parent.mkdir(parents=True, exist_ok=True)
         staging = Path(tempfile.mkdtemp(prefix=".build-", dir=target.parent))
         try:
@@ -732,9 +745,13 @@ def start(model_id: str | None = None) -> dict:
         raise RuntimeError("Choose a model first")
     if not engine_installed():
         raise RuntimeError("Install the ds4 engine first")
-    if _engine_too_old(model_id):
-        raise RuntimeError(f"{(_catalog_entry(model_id) or {}).get('name', model_id)} needs a newer ds4 engine than the "
-                           "one installed. Update the engine on the DwarfStar settings page, then try again.")
+    name = (_catalog_entry(model_id) or {}).get("name", model_id)
+    state = _engine_state(model_id)
+    if state == "unknown":
+        raise RuntimeError(f"{name} cannot run with the ds4 engines this plugin lists.")
+    if state == "update":
+        raise RuntimeError(f"{name} needs a newer ds4 engine than the one installed. "
+                           "Update the engine on the DwarfStar settings page, then try again.")
     model = model_path(model_id)
     if not model.exists():
         raise RuntimeError(f"{model_id} is not in the model library")
@@ -748,14 +765,15 @@ def start(model_id: str | None = None) -> dict:
             _stop(state)
         recipe = launch_recipe(model_id)
         ctx = recipe["ctx"]
-        command = [str(server_bin()), "-m", str(model.resolve()), "--ctx", str(ctx), *recipe["args"],
-                   "--host", "127.0.0.1", "--port", str(port()), "--chdir", str(engine_dir()),
+        engine = engine_dir()      # looked up once: the binary, its --chdir and its working directory are one folder
+        command = [str(engine / "ds4-server"), "-m", str(model.resolve()), "--ctx", str(ctx), *recipe["args"],
+                   "--host", "127.0.0.1", "--port", str(port()), "--chdir", str(engine),
                    "--kv-disk-dir", str(root() / "kv"), "--kv-disk-space-mb", str(KV_DISK_MB)]
         (root() / "kv").mkdir(parents=True, exist_ok=True)
         with open(root() / "server.log", "ab") as log:
             log.write(f"\n$ {' '.join(command)}\n".encode())
             log.flush()
-            child = subprocess.Popen(command, cwd=engine_dir(), stdin=subprocess.DEVNULL, stdout=log,
+            child = subprocess.Popen(command, cwd=engine, stdin=subprocess.DEVNULL, stdout=log,
                                      stderr=log, start_new_session=True, env=engine_env())
         state = {"pid": child.pid, "create_time": psutil.Process(child.pid).create_time(),
                  "model": model_id, "ctx": ctx, "base_url": base_url()}
@@ -915,8 +933,10 @@ def status() -> dict:
             "fit_known": resident is not None, "fits": True if resident is None else fits(resident),
             "resident_bytes": resident, "streaming": mode["streaming"], "ngrams_in_ram": mode["ngrams_in_ram"],
             "launch_ctx": launch_recipe(model_id)["ctx"] if entry else None,
-            # The engine that is installed is older than this model needs: the page offers the update.
-            "needs_engine_update": bool(entry) and _engine_too_old(model_id),
+            # The engine that is installed is older than this model needs: the page offers the update. A model
+            # that asks for an engine the plugin does not list cannot run at all: the page grays it out.
+            "needs_engine_update": bool(entry) and _engine_state(model_id) == "update",
+            "engine_unavailable": bool(entry) and _engine_state(model_id) == "unknown",
             "state": ("linked" if path.is_symlink() else "downloaded") if model_id in have else "available",
             # Where a linked file really lives: the library only points at it.
             "path": str(path.resolve()) if model_id in have and path.is_symlink() else None,

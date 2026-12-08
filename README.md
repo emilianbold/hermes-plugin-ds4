@@ -108,7 +108,7 @@ ask, and each part stays under its own licence.
 | Qwen4 35B-A3B (Q4) | Hugging Face, [antirez/qwen4-35b-a3b-gguf](https://huggingface.co/antirez/qwen4-35b-a3b-gguf) | Apache-2.0 (the original model, [Qwen/Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B)) | Qwen's model, quantised by antirez. As above. |
 
 The licences are what the model cards state. The settings page tags every model
-with its licence before you download it: MIT in green, and "Custom license" in amber
+with its licence before you download it: MIT or Apache-2.0 in green, and "Custom license" in amber
 where the terms go beyond MIT (hover for a note; the full text is in the model's Hugging Face repository, named when you hover its name). Read
 them before you redistribute anything. A `.gguf` you add yourself is yours and is never copied or deleted.
 [NOTICE](NOTICE) carries the notice for the Hermes Agent wording this plugin
@@ -131,7 +131,8 @@ reuses.
   engine (`min_engine` in the catalog; Qwen4 does) is marked "Needs engine
   update", and its row offers **Update engine** instead of **Use**; starting it
   any other way fails with that same message and installs nothing.
-  Older engines stay on disk until you remove them under Storage.
+  Older engines stay on disk until you remove the engine under Storage, which
+  removes every installed engine, the current one included.
 - **Models.** Downloads the files you choose, resuming and retrying if the
   connection drops, and publishes a file only when its size and SHA-256 match
   `catalog.json`.

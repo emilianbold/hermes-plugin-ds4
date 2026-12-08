@@ -318,7 +318,7 @@ function ModelRow({ model, job, runtimeInstalled, loaded, ramBytes, busy, anyAct
       })
       : jsxs(Button, {
         size: 'sm', className: activating ? '[&_svg]:animate-spin' : undefined,
-        disabled: busy || anyActivation || !runtimeInstalled, onClick: () => run('/use', { model_id: model.id }),
+        disabled: busy || anyActivation || !runtimeInstalled || model.engine_unavailable, onClick: () => run('/use', { model_id: model.id }),
         'aria-label': `Use ${model.name}`,
         children: [ico(activating ? 'Loader2' : 'Check'), activating ? copy.activating : copy.useAction]
       })
@@ -335,7 +335,7 @@ function ModelRow({ model, job, runtimeInstalled, loaded, ramBytes, busy, anyAct
         jsx(RemoveButton, { model, onRemove })
       ] })
         : jsxs(Button, {
-          size: 'sm', variant: 'outline', disabled: busy || !model.fits || anyDownload,
+          size: 'sm', variant: 'outline', disabled: busy || !model.fits || anyDownload || model.engine_unavailable,
           onClick: () => run('/models/download', { model_id: model.id }), 'aria-label': `Download ${model.name}`,
           children: [ico('Download'), copy.downloadAction(gb(model.size_bytes))]
         })
@@ -364,7 +364,7 @@ function ModelRow({ model, job, runtimeInstalled, loaded, ramBytes, busy, anyAct
       : jsx(Tip, { label: `Runs entirely in memory: about ${gb(model.resident_bytes)} at a ${context} context.${model.ngrams_in_ram ? ' Its lookup table is kept in memory too, for faster prompt processing.' : ''}`,
         children: jsxs(Pill, { tone: 'success', children: [ico('Cpu', 'mr-1 size-3'), copy.pillFitsGpu] }) })
 
-  // Every download shows its license first: plain MIT in green, anything custom in amber with the terms on hover.
+  // Every download shows its license first: a plain one (MIT, Apache-2.0) in green, anything custom in amber with the terms on hover.
   const licensePill = model.license
     ? jsx(Tip, { label: copy.licenseTip(model.license), children:
       jsx(Pill, { tone: model.license.custom ? 'warn' : 'success', children: model.license.custom ? copy.customLicense : model.license.name }) })
@@ -381,13 +381,16 @@ function ModelRow({ model, job, runtimeInstalled, loaded, ramBytes, busy, anyAct
     ? jsx(Tip, { label: copy.originTip(model.origin, model.repo), children: jsx('span', { children: model.name }) })
     : model.name
 
+  // A model that asks for an engine this plugin does not list cannot run: grayed out, nothing offered.
+  const dim = model.engine_unavailable ? 'opacity-50' : undefined
+
   return jsx(ListRow, {
     action, below,
-    description: jsxs('span', { children: [
+    description: jsxs('span', { className: dim, children: [
       model.description,
       showPills && jsxs('span', { className: 'mt-1.5 flex flex-wrap items-center gap-1.5', children: [fitPill, engineAgePill, licensePill, jsx(LinkedPill, { model })] })
     ] }),
-    title: jsxs('span', { className: 'inline-flex items-center gap-2', children: [
+    title: jsxs('span', { className: `inline-flex items-center gap-2${dim ? ` ${dim}` : ''}`, children: [
       nameLabel,
       model.recommended && jsx(Tip, { label: copy.recommendedReason, children: jsx(Pill, { tone: 'primary', children: copy.recommended }) })
     ] })
