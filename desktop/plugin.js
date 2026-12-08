@@ -30,6 +30,9 @@ const copy = {
   installDoneToast: 'Local runtime installed and ready.',
   upToDateTitle: 'Engine up to date',
   upToDateDetail: (tag, backend) => `Running ds4 ${tag} (${backend}).`,
+  updateTitle: 'Engine update available',
+  updateDetail: (from, to) => `Running ds4 ${from}; ${to} is available. A model that needs it updates the engine when you use it.`,
+  updateAction: 'Update',
   hardwareTitle: 'This machine',
   ram: label => `${label} RAM`,
   unifiedMemory: 'Unified memory',
@@ -602,10 +605,19 @@ function Page({ ctx, connectionId, profile, epoch }) {
             title: copy.installTitle, description: copy.installDetail,
             action: jsxs(Button, { size: 'sm', disabled: busy, onClick: () => run('/engine/install'), children: [ico('Download'), copy.installAction] })
           }),
-          data.engine.installed && jsx(ListRow, {
-            title: jsxs('span', { className: 'inline-flex items-center gap-2', children: [ico('CheckCircle2', 'size-4 text-emerald-600 dark:text-emerald-400'), copy.upToDateTitle] }),
-            description: copy.upToDateDetail(data.engine.commit, BACKEND)
-          }),
+          data.engine.installed && (data.engine.update_available
+            ? (installJob ? jsx(ListRow, {
+              title: jsxs('span', { className: 'inline-flex items-center gap-2', children: [ico('Loader2', 'size-3.5 animate-spin'), copy.installing] }),
+              description: installJob.message || copy.installing,
+              below: jsx(DownloadProgress, { job: installJob })
+            }) : jsx(ListRow, {
+              title: copy.updateTitle, description: copy.updateDetail(data.engine.commit, data.engine.latest),
+              action: jsxs(Button, { size: 'sm', disabled: busy, onClick: () => run('/engine/install'), children: [ico('Download'), copy.updateAction] })
+            }))
+            : jsx(ListRow, {
+              title: jsxs('span', { className: 'inline-flex items-center gap-2', children: [ico('CheckCircle2', 'size-4 text-emerald-600 dark:text-emerald-400'), copy.upToDateTitle] }),
+              description: copy.upToDateDetail(data.engine.commit, BACKEND)
+            })),
           jsx(Failure, { job: last(job => job.kind === 'install' || job.kind === 'start') })
         ]
       }, 'runtime'),

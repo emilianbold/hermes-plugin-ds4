@@ -70,8 +70,23 @@ def root() -> Path:
     return Path(get_hermes_home()) / "plugin-data" / "ds4"
 
 
+def _valid_engines() -> list[str]:
+    """The 12-character commits of the engines this plugin accepts, newest first: the pin, then the
+    ``old_engines`` catalog.json still lists. A folder under engine/ that is not one of these is never run."""
+    old = json.loads(CATALOG_PATH.read_text()).get("old_engines", [])
+    return [ENGINE_COMMIT[:12], *(entry["commit"][:12] for entry in old)]
+
+
+def _engine_path(commit: str) -> Path:
+    return root() / "engine" / commit
+
+
 def engine_dir() -> Path:
-    return root() / "engine" / ENGINE_COMMIT[:12]
+    """The engine that runs: the newest valid one that is installed, else where the pin installs."""
+    for commit in _valid_engines():
+        if (_engine_path(commit) / "ds4-server").is_file():
+            return _engine_path(commit)
+    return _engine_path(ENGINE_COMMIT[:12])
 
 
 def server_bin() -> Path:
@@ -159,7 +174,26 @@ def _exclusive(name: str, wait: bool = True):
 
 # ── Engine ─────────────────────────────────────────────────────────────────
 def engine_installed() -> bool:
+    """Whether any engine this plugin accepts is installed (an older one still runs the models it can)."""
     return server_bin().is_file()
+
+
+def engine_current_installed() -> bool:
+    return (_engine_path(ENGINE_COMMIT[:12]) / "ds4-server").is_file()
+
+
+def engine_status() -> dict:
+    """What the page shows: the engine that runs, the newest one this plugin offers, and whether the
+    Update button belongs (an older engine is installed and the newest is not)."""
+    return {"installed": engine_installed(), "commit": engine_dir().name, "latest": ENGINE_COMMIT[:12],
+            "update_available": engine_installed() and not engine_current_installed()}
+
+
+def _engine_too_old(model_id: str) -> bool:
+    """Whether the engine that would run is older than the one this model needs (catalog ``min_engine``)."""
+    entry = _catalog_entry(model_id)
+    need, valid = (entry or {}).get("min_engine"), _valid_engines()
+    return bool(need) and need in valid and engine_installed() and valid.index(engine_dir().name) > valid.index(need)
 
 
 # What ds4-server is started with. It is third-party code, and Hermes' own environment holds every
@@ -257,20 +291,21 @@ def _install_archive(asset: dict, staging: Path, log, say: Callable[[str], None]
 
 def install_engine(progress: Callable[[str], None] | None = None) -> None:
     """Install ds4-server for the pinned commit from the archive catalog.json lists: downloaded,
-    checked against its size and SHA-256, unpacked and run once. A no-op when already installed.
-    Any failure ends in one clear RuntimeError and leaves nothing half installed."""
+    checked against its size and SHA-256, unpacked and run once. A no-op when the pinned one is
+    installed (an older one does not count: this is the update). Any failure ends in one clear
+    RuntimeError and leaves nothing half installed."""
     say = progress or (lambda _phase: None)
     if not supported():
         raise RuntimeError("The managed ds4 engine needs a Mac with Apple Silicon")
-    if engine_installed():
+    if engine_current_installed():
         return
     asset = _engine_asset()
     if asset is None:
         raise RuntimeError("This version of the plugin lists no ds4 engine for this Mac. Update the plugin and try again.")
     with _exclusive("engine"):
-        if engine_installed():
+        if engine_current_installed():
             return
-        target = engine_dir()
+        target = _engine_path(ENGINE_COMMIT[:12])
         target.parent.mkdir(parents=True, exist_ok=True)
         staging = Path(tempfile.mkdtemp(prefix=".build-", dir=target.parent))
         try:
@@ -695,8 +730,8 @@ def start(model_id: str | None = None) -> dict:
     model_id = model_id or preferences()["active"]
     if not model_id:
         raise RuntimeError("Choose a model first")
-    if not engine_installed():
-        raise RuntimeError("Install the ds4 engine first")
+    if not engine_installed() or _engine_too_old(model_id):
+        install_engine()        # none yet, or this model needs the newer one: the pinned build, checked, a few MB
     model = model_path(model_id)
     if not model.exists():
         raise RuntimeError(f"{model_id} is not in the model library")
@@ -887,7 +922,7 @@ def status() -> dict:
         })
     return {
         "supported": supported(), "ram_bytes": ram, "enabled": prefs["enabled"], "ctx": prefs["ctx"],
-        "engine": {"installed": engine_installed(), "commit": ENGINE_COMMIT[:12]},
+        "engine": engine_status(),
         "server": {"running": state is not None, "model": state["model"] if state else None,
                    "base_url": base_url(), "ctx": state["ctx"] if state else None},
         "models": models, "models_dir": str(models_dir()), "storage": storage(),

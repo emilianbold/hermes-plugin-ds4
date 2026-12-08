@@ -8,12 +8,24 @@
       "size_bytes": 1679525
     }
   },
+  "old_engines": [
+    {
+      "commit": "b3f50180ec2c7324892be1f50bc83555ccb8d5e7",
+      "darwin-arm64": {
+        "url": "https://github.com/emilianbold/hermes-plugin-ds4/releases/download/engine-b3f50180ec2c/ds4-engine-b3f50180ec2c-darwin-arm64.tar.gz",
+        "sha256": "78a6c7538bccf3f63cec28fc216b6f410e2fd1d8015411bf062c4d53228d3633",
+        "size_bytes": 1666710
+      }
+    }
+  ],
   "_comment": [
     "ds4 only runs its own GGUFs, so this list is short and follows https://dwarfstar.sh/hardware/.",
     "resident_gib is ds4's own memory plan (`ds4: memory: ... planned`) at the launch context; measured is true when it was read from a real run.",
     "recommended_ram_gib is [from, up to): the machine memory class this model is the suggestion for. min_ram_gib: the least memory it is worth offering on.",
     "revision pins the Hugging Face repo commit the size and SHA-256 were read from.",
-    "license is shown on every model as a tag: green with its name when it is plain MIT, amber \"Custom license\" when custom is true. The hover only says some commercial use has terms; the README has them."
+    "license is shown on every model as a tag: green with its name when it is plain MIT, amber \"Custom license\" when custom is true. The hover only says some commercial use has terms; the README has them.",
+    "engine is the build this plugin version installs. old_engines are earlier builds it still accepts and runs when installed (newest first); an engine folder not listed is never run, and deleting an entry retires that build. min_engine on a model: the oldest engine commit it runs on; starting it installs the pinned engine if the one installed is older.",
+    "variants replace a model's resident_gib, launch and streaming when their selector matches this Mac: ram_gib with gte / lt, first match wins."
   ],
   "models": [
     {
@@ -108,6 +120,7 @@
       "resident_gib": 26.55,
       "measured": true,
       "recommended_ram_gib": [24, 64],
+      "min_engine": "9004a48bf9a0",
       "license": {"name": "Apache-2.0"},
       "launch": {"ctx": 100000, "args": ["--prefill-chunk", "1024"]},
       "variants": [

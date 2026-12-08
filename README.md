@@ -123,7 +123,13 @@ reuses.
   build attestation: `gh attestation verify <archive> --repo
   emilianbold/hermes-plugin-ds4` shows which workflow run built it. If the
   download fails or does not check out, nothing is installed and setup says
-  so; the engine is never built on your Mac. Nothing is installed until you ask.
+  so; the engine is never built on your Mac. The engine is installed by setup
+  or when you start a model and none is there yet. A plugin update can pin a
+  newer engine: the engine you have keeps running (the catalog's `old_engines`
+  lists the builds still accepted; a folder under `engine/` that is not listed
+  is never run), the page offers **Update**, and a model that needs the newer
+  engine (`min_engine` in the catalog; Qwen4 does) installs it when you start it.
+  Older engines stay on disk until you remove them under Storage.
 - **Models.** Downloads the files you choose, resuming and retrying if the
   connection drops, and publishes a file only when its size and SHA-256 match
   `catalog.json`.
