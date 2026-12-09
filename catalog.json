@@ -101,8 +101,8 @@
       "file": "Qwen3.8-Flash-Next-Q2.gguf",
       "size_bytes": 147207127040,
       "sha256": "b1b93fa69aca5f187b0fb813aca8f3ec1beb5cf8cf0bd38cf041b93e0b6ccac9",
-      "resident_gib": 47,
-      "measured": false,
+      "resident_gib": 45.3,
+      "measured": true,
       "recommended_ram_gib": [64, 96],
       "license": {"name": "Qwen Community License 1.0", "custom": true},
       "launch": {"ctx": 65536, "args": ["--prefill-chunk", "1024"]}

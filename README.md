@@ -168,10 +168,12 @@ reuses.
   Qwen3.8 Flash Next Q2 for 64 to 95 GB Macs, DeepSeek V4 Flash Q2 for
   96 to 255 GB, V4 Flash Q4 from 256 GB. V4.1 Flash Q2 (streams its experts
   from the SSD) and GLM 5.3 Flash Q2 (about 94 GiB planned, so a 128 GB Mac)
-  are offered but never suggested. V4 Flash Q2, V4.1, GLM and Qwen4 were measured on a
-  128 GB Mac; V4 Flash Q4 and Qwen3.8 were not, and rely on ds4's own guidance
-  and on your feedback. The Qwen entry starts with a 64K context, the least
-  Hermes accepts, because it is meant for 64 GB Macs. Qwen4 plans 26.5 GiB, so
+  are offered but never suggested. V4 Flash Q2, V4.1, GLM, Qwen3.8 and Qwen4
+  were measured on a 128 GB Mac (ds4's own memory plan, and a real chat with a
+  tool call on the shipped engine); only V4 Flash Q4 was not, and relies on
+  ds4's own guidance and on your feedback. Qwen3.8 plans 45 GiB at the 64K
+  context its entry starts with, the least Hermes accepts, because it is meant
+  for 64 GB Macs. Qwen4 plans 26.5 GiB, so
   it runs in memory from 36 GB; on a 24 or 32 GB Mac the plugin starts it
   streaming its experts from the SSD (13 GiB, slower; its speed on a Mac with
   that little memory is not measured). Its 38 GiB lookup table is read from the
