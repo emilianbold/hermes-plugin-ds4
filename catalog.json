@@ -4,8 +4,8 @@
     "commit": "9004a48bf9a0a1ef18ebb60b0ac5bd709d89341e",
     "darwin-arm64": {
       "url": "https://github.com/emilianbold/hermes-plugin-ds4/releases/download/engine-9004a48bf9a0/ds4-engine-9004a48bf9a0-darwin-arm64.tar.gz",
-      "sha256": "3ac0b78adab5f99df040f2bb7fd2bb9c776d9d158cc74add240243051d6b86c0",
-      "size_bytes": 1679525
+      "sha256": "2ec584d17a62c5bef85a0cf2a57528296f3e13b17cb7267766cc1ae23294cb27",
+      "size_bytes": 1679532
     }
   },
   "old_engines": [
